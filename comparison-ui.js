@@ -4,6 +4,8 @@ import { formatCoordinate } from "./globe.js";
 
 const get = id => document.getElementById(id);
 const form = get("comparison-form");
+const search = get("comparison-search");
+const searchStatus = get("comparison-search-status");
 const select = get("comparison-nation");
 const size = get("comparison-size");
 const error = get("comparison-error");
@@ -16,6 +18,7 @@ const scale = get("comparison-scale");
 const location = get("comparison-location");
 const areaNumber = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 7 });
 const formatArea = area => `${areaNumber.format(area)} km²`;
+const searchKey = text => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 function message(element, text) {
   element.hidden = !text;
@@ -28,6 +31,7 @@ export function setupComparison() {
   let outline;
   let landArea;
   let loaded;
+  let countries = [];
 
   function showRotation(angle) {
     rotation.valueAsNumber = angle;
@@ -77,16 +81,30 @@ export function setupComparison() {
     }
   }
 
+  function filterCountries() {
+    const query = searchKey(search.value.trim());
+    const matches = countries.filter(item => searchKey(item.name).includes(query));
+    const previous = select.value;
+    const placeholder = query && !matches.length ? "No matching countries" : countries.length ? "Choose a country" :
+      map ? "No countries with territories in this map" : "Load a map to choose a country";
+    select.replaceChildren(new Option(placeholder, ""), ...matches.map(item => new Option(item.name, item.id)));
+    select.size = query && matches.length ? Math.min(5, matches.length + 1) : 1;
+    select.disabled = !matches.length;
+    if (matches.some(item => String(item.id) === previous)) select.value = previous;
+    message(searchStatus, query && matches.length ? `${matches.length} ${matches.length === 1 ? "match" : "matches"}` : "");
+    if (select.value !== previous) chooseCountry();
+  }
+
   function setMap(next) {
     map = next;
     view.clear();
     list.replaceChildren();
     get("comparison-placed").hidden = true;
-    const countries = [...(map?.territories ?? [])].sort((a, b) => a.name.localeCompare(b.name));
-    const placeholder = countries.length ? "Choose a country" :
-      map ? "No countries with territories in this map" : "Load a map to choose a country";
-    select.replaceChildren(new Option(placeholder, ""), ...countries.map(item => new Option(item.name, item.id)));
-    select.disabled = !countries.length;
+    countries = [...(map?.territories ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+    search.value = "";
+    search.disabled = !countries.length;
+    select.value = "";
+    filterCountries();
     chooseCountry();
   }
 
@@ -125,6 +143,7 @@ export function setupComparison() {
     return row;
   }
 
+  search.addEventListener("input", filterCountries);
   select.addEventListener("change", chooseCountry);
   rotation.addEventListener("input", () => {
     const angle = rotation.valueAsNumber;
