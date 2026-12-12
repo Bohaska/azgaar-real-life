@@ -233,6 +233,10 @@ input[type="range"]:disabled { opacity: 0.43; cursor: default; }
 .navigation-hint span { margin-inline: 2px; }
 .globe-message { position: absolute; top: 40%; left: 50%; transform: translateX(-50%); width: min(80%, 320px); padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); text-align: center; color: #ffc1aa; }
 .comparison-options label { display: block; font-weight: 600; font-size: 13px; }
+.comparison-picker { margin-bottom: 14px; }
+.comparison-picker button { flex: 1; padding: 5px 8px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); }
+.comparison-picker button:hover { color: var(--ink); }
+.comparison-picker [aria-pressed="true"] { background: #354039; color: var(--accent); }
 .comparison-options select, .comparison-options input[type="number"], .comparison-options input[type="search"] {
   width: 100%; margin-top: 6px; padding: 8px; color: var(--ink);
   background: var(--stage); border: 1px solid #4b5a60; border-radius: 5px;

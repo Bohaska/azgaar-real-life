@@ -1,5 +1,5 @@
 import { ComparisonMap } from "./comparison-map.js";
-import { areaConversion, countryOutline, fitShape } from "./country-shape.js";
+import { areaConversion, fitShape, territoryOutline } from "./country-shape.js";
 import { formatCoordinate } from "./globe.js";
 
 const get = id => document.getElementById(id);
@@ -7,6 +7,7 @@ const form = get("comparison-form");
 const search = get("comparison-search");
 const searchStatus = get("comparison-search-status");
 const select = get("comparison-nation");
+const regionButtons = [...document.querySelectorAll("[data-region-kind]")];
 const size = get("comparison-size");
 const error = get("comparison-error");
 const areaInput = get("comparison-area");
@@ -27,11 +28,15 @@ function message(element, text) {
 
 export function setupComparison() {
   let map;
-  let country;
+  let region;
   let outline;
   let landArea;
   let loaded;
-  let countries = [];
+  let kind = "country";
+  const pickers = {
+    country: { plural: "countries", mapField: "territories" },
+    province: { plural: "provinces", mapField: "provinces" }
+  };
 
   function showRotation(angle) {
     rotation.valueAsNumber = angle;
@@ -43,6 +48,7 @@ export function setupComparison() {
   const view = new ComparisonMap(get("comparison-earth"), get("comparison-canvas"), shape => {
     for (const row of list.children) row.classList.toggle("selected", row === shape?.row);
     rotation.disabled = !shape;
+    get("comparison-rotation-label").textContent = `Rotate selected ${shape?.kind ?? "country"}`;
     showRotation(shape?.rotation ?? 0);
   }, () => {
     const { km, pixels } = view.scaleBar();
@@ -52,26 +58,26 @@ export function setupComparison() {
     message(location, shape ? `${formatCoordinate(shape.lat, true)} · ${formatCoordinate(shape.lon, false)}` : "");
   });
 
-  function chooseCountry() {
-    country = select.value ? map?.territories.find(item => item.id === Number(select.value)) : undefined;
+  function chooseRegion() {
+    region = pickers[kind].items.find(item => item.id === Number(select.value));
     areaInput.value = "";
     areaInput.disabled = true;
     get("comparison-area-label").hidden = true;
     add.disabled = true;
     message(size, "");
     message(error, "");
-    if (!country) return;
+    if (!region) return;
     try {
-      outline = countryOutline(country, map);
+      outline = territoryOutline(region, map);
       const conversion = areaConversion(map.units);
-      const rawArea = Number.isFinite(country.area) && country.area > 0 ? country.area : outline.rawArea;
+      const rawArea = Number.isFinite(region.area) && region.area > 0 ? region.area : outline.rawArea;
       landArea = rawArea * conversion?.squareKm;
       if (Number.isFinite(landArea) && landArea > 0) {
         const savedArea = conversion.unit === "km²" ? "" :
           ` · ${areaNumber.format(rawArea * conversion.native)} ${conversion.unit} in Azgaar`;
         message(size, formatArea(landArea) + savedArea);
       } else {
-        message(size, "Enter the country's area in km² to place this outline.");
+        message(size, `Enter the ${kind}'s area in km² to place this outline.`);
         areaInput.disabled = false;
         get("comparison-area-label").hidden = false;
       }
@@ -81,18 +87,34 @@ export function setupComparison() {
     }
   }
 
-  function filterCountries() {
+  function filterRegions(selected = select.value) {
+    const { items, plural } = pickers[kind];
     const query = searchKey(search.value.trim());
-    const matches = countries.filter(item => searchKey(item.name).includes(query));
-    const previous = select.value;
-    const placeholder = query && !matches.length ? "No matching countries" : countries.length ? "Choose a country" :
-      map ? "No countries with territories in this map" : "Load a map to choose a country";
-    select.replaceChildren(new Option(placeholder, ""), ...matches.map(item => new Option(item.name, item.id)));
+    const matches = items.filter(item => searchKey(item.name).includes(query) ||
+      (item.parent && searchKey(item.parent).includes(query)));
+    const placeholder = items.length ? (matches.length ? `Choose a ${kind}` : `No matching ${plural}`) :
+      map ? `No ${plural} with territories in this map` : `Load a map to choose a ${kind}`;
+    select.replaceChildren(new Option(placeholder, ""), ...matches.map(item => {
+      const label = item.parent ? `${item.name} (${item.parent})` : item.name;
+      return new Option(label, item.id);
+    }));
     select.size = query && matches.length ? Math.min(5, matches.length + 1) : 1;
     select.disabled = !matches.length;
-    if (matches.some(item => String(item.id) === previous)) select.value = previous;
+    select.value = matches.some(item => String(item.id) === selected) ? selected : "";
     message(searchStatus, query && matches.length ? `${matches.length} ${matches.length === 1 ? "match" : "matches"}` : "");
-    if (select.value !== previous) chooseCountry();
+  }
+
+  function showPicker() {
+    const picker = pickers[kind];
+    for (const button of regionButtons) {
+      button.setAttribute("aria-pressed", String(button.dataset.regionKind === kind));
+    }
+    get("comparison-search-label").textContent = `Search ${picker.plural}`;
+    get("comparison-region-label").textContent = `Azgaar ${kind}`;
+    search.value = picker.query;
+    search.disabled = !picker.items.length;
+    filterRegions(picker.selected);
+    chooseRegion();
   }
 
   function setMap(next) {
@@ -100,12 +122,12 @@ export function setupComparison() {
     view.clear();
     list.replaceChildren();
     get("comparison-placed").hidden = true;
-    countries = [...(map?.territories ?? [])].sort((a, b) => a.name.localeCompare(b.name));
-    search.value = "";
-    search.disabled = !countries.length;
-    select.value = "";
-    filterCountries();
-    chooseCountry();
+    for (const picker of Object.values(pickers)) {
+      picker.items = [...(map?.[picker.mapField] ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+      picker.query = "";
+      picker.selected = "";
+    }
+    showPicker();
   }
 
   function addRow(shape) {
@@ -123,7 +145,7 @@ export function setupComparison() {
     const name = document.createElement("strong");
     name.textContent = shape.name;
     const area = document.createElement("small");
-    area.textContent = formatArea(shape.area);
+    area.textContent = shape.parent ? `${formatArea(shape.area)} · ${shape.parent}` : formatArea(shape.area);
     focus.append(name, area);
     focus.addEventListener("click", () => view.focus(shape));
     const remove = document.createElement("button");
@@ -143,8 +165,22 @@ export function setupComparison() {
     return row;
   }
 
-  search.addEventListener("input", filterCountries);
-  select.addEventListener("change", chooseCountry);
+  for (const button of regionButtons) {
+    button.addEventListener("click", () => {
+      const next = button.dataset.regionKind;
+      if (next === kind) return;
+      pickers[kind].query = search.value;
+      pickers[kind].selected = select.value;
+      kind = next;
+      showPicker();
+    });
+  }
+  search.addEventListener("input", () => {
+    const previous = select.value;
+    filterRegions(previous);
+    if (select.value !== previous) chooseRegion();
+  });
+  select.addEventListener("change", chooseRegion);
   rotation.addEventListener("input", () => {
     const angle = rotation.valueAsNumber;
     view.rotateSelected(angle);
@@ -152,10 +188,10 @@ export function setupComparison() {
   });
   form.addEventListener("submit", event => {
     event.preventDefault();
-    if (!country || add.disabled) return;
+    if (!region || add.disabled) return;
     const area = areaInput.disabled ? landArea : areaInput.valueAsNumber;
     try {
-      const shape = { name: country.name, color: country.color, area, rings: fitShape(outline, area) };
+      const shape = { name: region.name, parent: region.parent, color: region.color, kind, area, rings: fitShape(outline, area) };
       shape.row = addRow(shape);
       view.place(shape);
       message(error, "");

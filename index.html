@@ -80,11 +80,15 @@
         <ul id="nation-list"></ul>
       </section>
       <section class="panel-section comparison-options" id="comparison-options" hidden>
+        <div class="mode-picker comparison-picker" role="group" aria-label="Azgaar region type">
+          <button type="button" data-region-kind="country" aria-pressed="true">Countries</button>
+          <button type="button" data-region-kind="province" aria-pressed="false">Provinces</button>
+        </div>
         <form id="comparison-form">
-          <label for="comparison-search">Search countries</label>
+          <label id="comparison-search-label" for="comparison-search">Search countries</label>
           <input type="search" id="comparison-search" placeholder="Type part of a name" autocomplete="off" disabled>
           <p id="comparison-search-status" role="status" hidden></p>
-          <label for="comparison-nation">Azgaar country</label>
+          <label id="comparison-region-label" for="comparison-nation">Azgaar country</label>
           <select id="comparison-nation" required>
             <option value="">Load a map to choose a country</option>
           </select>
@@ -98,7 +102,7 @@
         <div id="comparison-placed" hidden>
           <h2>On the map</h2>
           <div class="comparison-rotation">
-            <label class="range-label" for="comparison-rotation"><span>Rotate selected country</span><output id="comparison-angle" for="comparison-rotation" aria-hidden="true">0°</output></label>
+            <label class="range-label" for="comparison-rotation"><span id="comparison-rotation-label">Rotate selected country</span><output id="comparison-angle" for="comparison-rotation" aria-hidden="true">0°</output></label>
             <input type="range" id="comparison-rotation" min="-180" max="180" step="1" value="0" aria-valuetext="0 degrees" disabled>
           </div>
           <ul id="comparison-list"></ul>

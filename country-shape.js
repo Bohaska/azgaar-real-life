@@ -56,7 +56,7 @@ function clipCell(polygon, width, height) {
   return polygon;
 }
 
-export function countryOutline(territory, map) {
+export function territoryOutline(territory, map) {
   // Cancel shared cell edges, leaving coastlines, enclaves and national borders.
   const border = new Map();
   for (const polygon of territory.polygons) {
@@ -94,7 +94,7 @@ export function countryOutline(territory, map) {
     }
   }
   const rawArea = rings.reduce((area, ring) => area + ringArea(ring), 0);
-  if (!(rawArea > 0)) throw new Error("This country has no land outline to compare.");
+  if (!(rawArea > 0)) throw new Error("This region has no land outline to compare.");
   return { rings, rawArea };
 }
 
@@ -143,7 +143,7 @@ export function fitShape(outline, areaKm2) {
   const fits = outline.rings.every(ring => ring.every(([x, y]) =>
     Math.hypot(x - centerX, y - centerY) * scale < 2
   ));
-  if (!fits) throw new Error("This country is too wide to fit on Earth at that area.");
+  if (!fits) throw new Error("This outline is too wide to fit on Earth at that area.");
   const sampled = outline.rings.map(ring => {
     const points = [];
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -166,7 +166,7 @@ export function fitShape(outline, areaKm2) {
       const east = x * scale;
       const north = y * scale;
       const radius2 = east ** 2 + north ** 2;
-      if (radius2 >= 4) throw new Error("This country is too wide to fit on Earth at that area.");
+      if (radius2 >= 4) throw new Error("This outline is too wide to fit on Earth at that area.");
       const factor = Math.sqrt(1 - radius2 / 4);
       return [1 - radius2 / 2, east * factor, north * factor];
     }));

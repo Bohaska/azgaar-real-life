@@ -112,7 +112,7 @@ function updateMode() {
   get(comparing ? "compare-mode" : "world-mode").setAttribute("aria-current", "page");
   get("view-title").textContent = comparing ? "Compare size" : "World overlay";
   get("view-description").textContent = comparing
-    ? "Place an Azgaar country over Earth at its saved land area."
+    ? "Place an Azgaar country or province over Earth at its saved land area."
     : "Project the nations and labels from an Azgaar map onto a real Earth globe.";
   get("projection-name").textContent = comparing ? "Mercator projection" : "Orthographic projection";
   get("basemap-credit").href = comparing

@@ -184,7 +184,17 @@ export function parseMap(content) {
   };
   const bounds = mapBounds(settings?.geography?.coordinates ?? read(2));
   const ownership = numbers(25);
+  const provinceOwnership = records[27] ? numbers(27) : [];
   const states = new Map(read(14).filter(state => state?.i > 0 && !state.removed).map(state => [state.i, state]));
+  const provinceData = (read(30) ?? []).filter(province => province?.i > 0 && !province.removed);
+  const provinces = new Map(provinceData.map(province => {
+    const parent = states.get(province.state);
+    return [province.i, {
+      id: province.i, name: province.fullName || province.name || `Province ${province.i}`,
+      parent: parent?.fullName || parent?.name, color: province.color || parent?.color,
+      area: province.area, polygons: []
+    }];
+  }));
   const grid = read(6);
   const { packed, land } = packPoints(grid, numbers(7), numbers(10), numbers(9), settings?.graph);
   if (packed.length !== ownership.length) {
@@ -218,6 +228,7 @@ export function parseMap(content) {
     });
     if (polygon.length < 3 || !polygon.every(isPoint)) return;
     landPolygons.push(polygon);
+    provinces.get(provinceOwnership[cell])?.polygons.push(polygon);
     if (!id) return;
     if (!territories.has(id)) {
       const state = states.get(id);
@@ -251,8 +262,7 @@ export function parseMap(content) {
   } else {
     labels.push(...legacyAnnotations(records[5]));
   }
-  for (const province of read(30) ?? []) {
-    if (!province?.i || province.removed) continue;
+  for (const province of provinceData) {
     const label = readLabel(province, "detail", province.pole || packed[province.center], province.name);
     if (label) labels.push(label);
   }
@@ -270,6 +280,7 @@ export function parseMap(content) {
   return {
     version, name: settings?.lore?.name || legacySettings[20],
     width, height, bounds, units, territories: [...territories.values()], outlines, labels,
+    provinces: [...provinces.values()].filter(province => province.polygons.length),
     landPolygons, shorelines
   };
 }

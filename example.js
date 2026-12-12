@@ -28,6 +28,14 @@ export function exampleMap() {
   const territories = shapes.map(([name, color, anchor, polygon], index) =>
     ({ name, color, anchor, polygons: [polygon], id: index + 1 })
   );
+  const boreal = territories[0];
+  const [borealBorder] = boreal.polygons;
+  const provinces = [
+    { id: 1, name: "Northwatch County", color: "#d1af6b", parent: boreal.name,
+      polygons: [borealBorder.slice(3, 11)] },
+    { id: 2, name: "Rimewood County", color: "#a8854e", parent: boreal.name,
+      polygons: [[...borealBorder.slice(10), ...borealBorder.slice(0, 4)]] }
+  ];
   const outlines = territories.flatMap(({ polygons: [ring] }) =>
     ring.map((point, i) => [point, ring[(i + 1) % ring.length]])
   );
@@ -60,6 +68,6 @@ export function exampleMap() {
     height: 600,
     units: { distance: { unit: "km", scale: 7 }, area: { unit: "square" } },
     bounds: { lon: -10, lat: 30, lonSpan: 100, latSpan: 66, saved: true },
-    territories, outlines, labels, landPolygons, shorelines: [...coast.values()]
+    territories, provinces, outlines, labels, landPolygons, shorelines: [...coast.values()]
   };
 }
