@@ -1,5 +1,6 @@
 import { exampleMap } from "./example.js";
-import { formatCoordinate, Globe } from "./globe.js";
+import { setupComparison } from "./comparison-ui.js";
+import { formatCoordinate, Globe, wrapLongitude } from "./globe.js";
 import { decodeMap, parseMap } from "./map.js";
 
 const get = id => document.getElementById(id);
@@ -9,15 +10,21 @@ const clear = get("clear");
 const legend = get("legend");
 const list = get("nation-list");
 const placement = get("placement");
-const fields = [...placement.querySelectorAll("input")];
+const fields = [...placement.querySelectorAll(".placement-fields input")];
+const longitudeField = placement.querySelector('[name="lon"]');
+const shift = get("longitude-shift");
+const shiftValue = get("shift-value");
 const switches = [...document.querySelectorAll("[data-layer]")];
 const opacity = get("opacity");
 const status = get("status");
 const error = get("error");
-const viewport = document.querySelector(".viewport");
+const viewport = get("globe-viewport");
+const comparisonViewport = get("comparison-viewport");
+const comparison = setupComparison();
 let map;
 let originalBounds;
 let revision = 0;
+let comparing = false;
 
 function message(element, text) {
   element.textContent = text;
@@ -46,6 +53,19 @@ try {
 
 function setFields(bounds) {
   for (const field of fields) field.value = Number(bounds[field.name].toFixed(6));
+  synchronizeShift();
+}
+
+function showShiftValue() {
+  const offset = shift.valueAsNumber;
+  const direction = offset < 0 ? "west" : "east";
+  shiftValue.value = offset ? `${Math.abs(offset)}° ${direction}` : "0°";
+  shift.setAttribute("aria-valuetext", offset ? `${Math.abs(offset)} degrees ${direction}` : "Original longitude");
+}
+
+function synchronizeShift() {
+  shift.valueAsNumber = wrapLongitude(map.bounds.lon - originalBounds.lon);
+  showShiftValue();
 }
 
 function populateLegend(territories) {
@@ -77,12 +97,37 @@ function populateLegend(territories) {
   get("nation-count").textContent = territories.length;
 }
 
+function updatePanels() {
+  placement.hidden = comparing || !map;
+  get("globe-layers").hidden = comparing;
+  legend.hidden = comparing || !map?.territories.length;
+  get("comparison-options").hidden = !comparing;
+}
+
+function updateMode() {
+  comparing = window.location.hash === "#compare";
+  viewport.hidden = comparing;
+  comparisonViewport.hidden = !comparing;
+  get(comparing ? "world-mode" : "compare-mode").removeAttribute("aria-current");
+  get(comparing ? "compare-mode" : "world-mode").setAttribute("aria-current", "page");
+  get("view-title").textContent = comparing ? "Compare size" : "World overlay";
+  get("view-description").textContent = comparing
+    ? "Place an Azgaar country over Earth at its saved land area."
+    : "Project the nations and labels from an Azgaar map onto a real Earth globe.";
+  get("projection-name").textContent = comparing ? "Mercator projection" : "Orthographic projection";
+  get("basemap-credit").href = comparing
+    ? "https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/"
+    : "https://www.naturalearthdata.com/downloads/50m-raster-data/50m-natural-earth-1/";
+  updatePanels();
+  if (comparing) comparison.show();
+}
+
 function showMap(next) {
   globe?.setMap(next);
   map = next;
+  comparison.setMap(next);
+  updatePanels();
   clear.hidden = !map;
-  placement.hidden = !map;
-  legend.hidden = !map?.territories.length;
   get("view-name").textContent = map?.name || "Earth";
   switches.forEach(input => {
     if (input.dataset.layer !== "grid") input.disabled = !map;
@@ -134,7 +179,7 @@ document.addEventListener("dragover", event => {
 document.addEventListener("drop", event => {
   if (event.dataTransfer.types.includes("Files")) event.preventDefault();
 });
-for (const target of [open, viewport]) {
+for (const target of [open, viewport, comparisonViewport]) {
   target.addEventListener("dragover", event => {
     if (!event.dataTransfer.types.includes("Files")) return;
     event.preventDefault();
@@ -180,6 +225,14 @@ opacity.addEventListener("input", () => {
   }
 });
 
+shift.addEventListener("input", () => {
+  if (!map) return;
+  map.bounds.lon = wrapLongitude(originalBounds.lon + shift.valueAsNumber);
+  longitudeField.value = Number(map.bounds.lon.toFixed(6));
+  showShiftValue();
+  globe?.requestDraw();
+});
+
 get("apply").addEventListener("click", () => {
   if (!map || fields.some(field => !field.reportValidity())) return;
   const values = Object.fromEntries(fields.map(field => [field.name, field.valueAsNumber]));
@@ -192,6 +245,7 @@ get("apply").addEventListener("click", () => {
     return;
   }
   map.bounds = { ...map.bounds, ...values };
+  synchronizeShift();
   globe?.reset();
   message(get("placement-error"), "");
 });
@@ -215,3 +269,5 @@ get("reset").addEventListener("click", () => {
     globe.reset();
   }
 });
+window.addEventListener("hashchange", updateMode);
+updateMode();

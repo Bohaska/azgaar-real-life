@@ -58,6 +58,7 @@ export function exampleMap() {
     name: "The Meridian Atlas",
     width: 1000,
     height: 600,
+    units: { distance: { unit: "km", scale: 7 }, area: { unit: "square" } },
     bounds: { lon: -10, lat: 30, lonSpan: 100, latSpan: 66, saved: true },
     territories, outlines, labels, landPolygons, shorelines: [...coast.values()]
   };

@@ -17,13 +17,17 @@
       <span class="brand-icon" aria-hidden="true"></span>
       <span>Earth Atlas</span>
     </a>
+    <nav class="mode-picker" aria-label="Map mode">
+      <a id="world-mode" href="#world" aria-current="page">Globe</a>
+      <a id="compare-mode" href="#compare">Compare size</a>
+    </nav>
     <a class="reference" href="https://azgaar.github.io/Fantasy-Map-Generator/" target="_blank" rel="noreferrer">Azgaar Map Generator <span aria-hidden="true">↗</span></a>
   </header>
   <main class="workspace">
     <aside class="panel" aria-label="Map controls">
       <section class="intro">
-        <h1>World overlay</h1>
-        <p>Project the nations and labels from an Azgaar map onto a real Earth globe.</p>
+        <h1 id="view-title">World overlay</h1>
+        <p id="view-description">Project the nations and labels from an Azgaar map onto a real Earth globe.</p>
         <input type="file" id="file" accept=".map,.gz,application/gzip" hidden>
         <button class="dropzone" id="open" type="button">
           <span class="upload-icon" aria-hidden="true">↑</span>
@@ -37,19 +41,11 @@
         <p id="error" role="alert" hidden></p>
       </section>
 
-      <section class="panel-section" aria-labelledby="layers-title">
-        <h2 id="layers-title">Layers</h2>
-        <label class="switch-row"><span><i class="layer-icon land" aria-hidden="true"></i>Azgaar land</span><input type="checkbox" data-layer="land" role="switch" checked disabled></label>
-        <label class="switch-row"><span><i class="layer-icon water" aria-hidden="true">≈</i>Azgaar water</span><input type="checkbox" data-layer="water" role="switch" checked disabled></label>
-        <label class="switch-row"><span><i class="layer-icon territories" aria-hidden="true"></i>Nations</span><input type="checkbox" data-layer="nations" role="switch" checked disabled></label>
-        <label class="switch-row"><span><i class="layer-icon labels" aria-hidden="true">Aa</i>Map labels</span><input type="checkbox" data-layer="labels" role="switch" checked disabled></label>
-        <label class="switch-row"><span><i class="layer-icon settlements" aria-hidden="true"></i>Settlements</span><input type="checkbox" data-layer="settlements" role="switch" disabled></label>
-        <label class="switch-row"><span><i class="layer-icon graticule" aria-hidden="true"></i>Coordinate grid</span><input type="checkbox" data-layer="grid" role="switch" checked></label>
-        <label class="opacity-label" for="opacity"><span>Nation opacity</span><output id="opacity-value" for="opacity">73%</output></label>
-        <input type="range" id="opacity" min="0" max="100" value="73" disabled>
-      </section>
-
       <section class="panel-section placement" id="placement" hidden>
+        <div class="overlay-shift">
+          <label class="range-label" for="longitude-shift"><span>Shift overlay east or west</span><output id="shift-value" for="longitude-shift" aria-hidden="true">0°</output></label>
+          <input type="range" id="longitude-shift" min="-180" max="180" step="0.1" value="0" aria-valuetext="Original longitude">
+        </div>
         <details>
           <summary>Map placement</summary>
           <p id="placement-note"></p>
@@ -67,13 +63,43 @@
         </details>
       </section>
 
+      <section class="panel-section" id="globe-layers" aria-labelledby="layers-title">
+        <h2 id="layers-title">Layers</h2>
+        <label class="switch-row"><span><i class="layer-icon land" aria-hidden="true"></i>Azgaar land</span><input type="checkbox" data-layer="land" role="switch" checked disabled></label>
+        <label class="switch-row"><span><i class="layer-icon water" aria-hidden="true">≈</i>Azgaar water</span><input type="checkbox" data-layer="water" role="switch" checked disabled></label>
+        <label class="switch-row"><span><i class="layer-icon territories" aria-hidden="true"></i>Nations</span><input type="checkbox" data-layer="nations" role="switch" checked disabled></label>
+        <label class="switch-row"><span><i class="layer-icon labels" aria-hidden="true">Aa</i>Map labels</span><input type="checkbox" data-layer="labels" role="switch" checked disabled></label>
+        <label class="switch-row"><span><i class="layer-icon settlements" aria-hidden="true"></i>Settlements</span><input type="checkbox" data-layer="settlements" role="switch" disabled></label>
+        <label class="switch-row"><span><i class="layer-icon graticule" aria-hidden="true"></i>Coordinate grid</span><input type="checkbox" data-layer="grid" role="switch" checked></label>
+        <label class="range-label opacity-label" for="opacity"><span>Nation opacity</span><output id="opacity-value" for="opacity">73%</output></label>
+        <input type="range" id="opacity" min="0" max="100" value="73" disabled>
+      </section>
+
       <section class="panel-section" id="legend" hidden aria-labelledby="legend-title">
         <div class="section-heading"><h2 id="legend-title">Nations</h2><span id="nation-count"></span></div>
         <ul id="nation-list"></ul>
       </section>
+      <section class="panel-section comparison-options" id="comparison-options" hidden>
+        <form id="comparison-form">
+          <label for="comparison-nation">Azgaar country</label>
+          <select id="comparison-nation" required>
+            <option value="">Load a map to choose a country</option>
+          </select>
+          <p id="comparison-size" hidden></p>
+          <label id="comparison-area-label" for="comparison-area" hidden>Land area (km²)
+            <input type="number" id="comparison-area" min="0.000001" step="any" disabled required>
+          </label>
+          <p id="comparison-error" role="alert" hidden></p>
+          <button id="comparison-add" type="submit" disabled>Add to Earth</button>
+        </form>
+        <div id="comparison-placed" hidden>
+          <h2>On the map</h2>
+          <ul id="comparison-list"></ul>
+        </div>
+      </section>
       <p class="privacy"><span aria-hidden="true">◇</span> Your map stays in this browser.</p>
     </aside>
-    <section class="viewport" aria-label="Earth globe">
+    <section class="viewport" id="globe-viewport" aria-label="Earth globe">
       <div class="viewport-heading"><span class="signal" aria-hidden="true"></span><span id="view-name">Earth</span></div>
       <div class="globe-dial" aria-hidden="true">
         <span class="north">N</span><span class="east">E</span><span class="south">S</span><span class="west">W</span>
@@ -91,10 +117,25 @@
       </div>
       <p class="navigation-hint" id="navigation-hint">Drag to rotate <span>·</span> Scroll or pinch to zoom</p>
     </section>
+    <section class="viewport comparison-viewport" id="comparison-viewport" aria-label="Earth size comparison" hidden>
+      <canvas id="comparison-earth" aria-hidden="true"></canvas>
+      <canvas id="comparison-canvas" tabindex="0" aria-label="Interactive size comparison map" aria-describedby="comparison-hint"></canvas>
+      <p class="globe-message" id="comparison-message" role="alert" hidden></p>
+      <div class="view-controls" aria-label="Comparison map controls">
+        <button id="comparison-zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+        <button id="comparison-zoom-out" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+        <button id="comparison-reset" type="button" aria-label="Reset view" title="Reset view">⌾</button>
+      </div>
+      <div class="comparison-readout">
+        <span id="comparison-location" hidden></span>
+        <span id="comparison-scale"></span>
+      </div>
+      <p class="navigation-hint comparison-hint" id="comparison-hint">Drag an outline to move it <span>·</span> Drag the background to pan</p>
+    </section>
   </main>
   <footer>
-    <span>Orthographic projection</span>
-    <a href="https://www.naturalearthdata.com/downloads/50m-raster-data/50m-natural-earth-1/" target="_blank" rel="noreferrer">Basemap by Natural Earth ↗</a>
+    <span id="projection-name">Orthographic projection</span>
+    <a id="basemap-credit" href="https://www.naturalearthdata.com/downloads/50m-raster-data/50m-natural-earth-1/" target="_blank" rel="noreferrer">Basemap by Natural Earth ↗</a>
   </footer>
 </body>
 </html>

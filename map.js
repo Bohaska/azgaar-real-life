@@ -177,6 +177,11 @@ export function parseMap(content) {
   const read = index => records[index] ? JSON.parse(records[index]) : undefined;
   const numbers = index => records[index].split(",").map(Number);
   const settings = records[1].startsWith("{") ? read(1) : undefined;
+  const legacySettings = records[1].split("|");
+  const units = settings?.units ?? {
+    distance: { unit: legacySettings[0], scale: Number(legacySettings[1]) },
+    area: { unit: legacySettings[2] || "square" }
+  };
   const bounds = mapBounds(settings?.geography?.coordinates ?? read(2));
   const ownership = numbers(25);
   const states = new Map(read(14).filter(state => state?.i > 0 && !state.removed).map(state => [state.i, state]));
@@ -216,7 +221,10 @@ export function parseMap(content) {
     if (!id) return;
     if (!territories.has(id)) {
       const state = states.get(id);
-      territories.set(id, { id, name: state.fullName || state.name || `Nation ${id}`, color: state.color, polygons: [], anchor: packed[cell] });
+      territories.set(id, {
+        id, name: state.fullName || state.name || `Nation ${id}`, color: state.color,
+        area: state.area, polygons: [], anchor: packed[cell]
+      });
     }
     territories.get(id).polygons.push(polygon);
   });
@@ -260,8 +268,8 @@ export function parseMap(content) {
     if (label) labels.push(label);
   }
   return {
-    version, name: settings?.lore?.name || records[1].split("|")[20],
-    width, height, bounds, territories: [...territories.values()], outlines, labels,
+    version, name: settings?.lore?.name || legacySettings[20],
+    width, height, bounds, units, territories: [...territories.values()], outlines, labels,
     landPolygons, shorelines
   };
 }
