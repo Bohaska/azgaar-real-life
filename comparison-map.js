@@ -83,6 +83,7 @@ export class ComparisonMap {
     const offset = Math.min(this.width * 0.24, 140) * offsets[this.shapes.length % offsets.length];
     shape.lon = wrapLongitude(this.center.lon + offset / (this.scale * radians));
     shape.lat = toLatitude(this.center.y);
+    shape.rotation = 0;
     this.shapes.push(shape);
     this.select(shape);
   }
@@ -107,6 +108,12 @@ export class ComparisonMap {
   focus(shape) {
     this.select(shape);
     this.setCamera(shape.lon, mercatorY(shape.lat));
+  }
+
+  rotateSelected(angle) {
+    if (!this.selected) return;
+    this.selected.rotation = angle;
+    this.requestDraw();
   }
 
   requestDraw(background = false) {
@@ -175,7 +182,7 @@ export class ComparisonMap {
     const drawOrder = this.shapes.filter(shape => shape !== this.selected);
     if (this.selected) drawOrder.push(this.selected);
     for (const shape of drawOrder) {
-      const geometry = placeShape(shape.rings, shape.lon, shape.lat);
+      const geometry = placeShape(shape.rings, shape.lon, shape.lat, shape.rotation);
       const path = new Path2D(this.drawPath(geometry) ?? "");
       const outline = new Path2D(this.drawPath({ type: "MultiLineString", coordinates: geometry.coordinates }) ?? "");
       const selected = shape === this.selected;

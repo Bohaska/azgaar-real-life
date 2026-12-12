@@ -233,7 +233,7 @@ input[type="range"]:disabled { opacity: 0.43; cursor: default; }
 .navigation-hint span { margin-inline: 2px; }
 .globe-message { position: absolute; top: 40%; left: 50%; transform: translateX(-50%); width: min(80%, 320px); padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); text-align: center; color: #ffc1aa; }
 .comparison-options label { display: block; font-weight: 600; font-size: 13px; }
-.comparison-options select, .comparison-options input {
+.comparison-options select, .comparison-options input[type="number"] {
   width: 100%; margin-top: 6px; padding: 8px; color: var(--ink);
   background: var(--stage); border: 1px solid #4b5a60; border-radius: 5px;
 }
@@ -248,6 +248,8 @@ input[type="range"]:disabled { opacity: 0.43; cursor: default; }
 #comparison-add:hover:not(:disabled) { background: #433b2b; }
 #comparison-add:disabled { opacity: .48; cursor: default; }
 #comparison-placed { border-top: 1px solid var(--border); margin-top: 18px; padding-top: 16px; }
+.comparison-rotation { margin-bottom: 12px; }
+.comparison-rotation .range-label { display: flex; font-size: 12px; font-weight: 400; }
 #comparison-list { display: grid; gap: 7px; padding: 0; margin: 0; list-style: none; }
 .compared-country { display: flex; align-items: center; gap: 7px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; }
 .compared-country.selected { border-color: #877956; }

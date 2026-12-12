@@ -102,19 +102,24 @@ function toLonLat([x, y, z]) {
   return [Math.atan2(y, x) * degrees, Math.atan2(z, Math.hypot(x, y)) * degrees];
 }
 
-export function placeShape(rings, longitude, latitude) {
+export function placeShape(rings, longitude, latitude, rotation = 0) {
   const lon = longitude * radians;
   const lat = latitude * radians;
   const cosLon = Math.cos(lon);
   const sinLon = Math.sin(lon);
   const cosLat = Math.cos(lat);
   const sinLat = Math.sin(lat);
+  const cosRotation = Math.cos(rotation * radians);
+  const sinRotation = Math.sin(rotation * radians);
   const coordinates = rings.map(ring => ring.map(([forward, east, north]) => {
-    const equatorial = forward * cosLat - north * sinLat;
+    // Rotate about the country's radial axis before placing it on Earth.
+    const rotatedEast = east * cosRotation + north * sinRotation;
+    const rotatedNorth = north * cosRotation - east * sinRotation;
+    const equatorial = forward * cosLat - rotatedNorth * sinLat;
     return toLonLat([
-      equatorial * cosLon - east * sinLon,
-      equatorial * sinLon + east * cosLon,
-      forward * sinLat + north * cosLat
+      equatorial * cosLon - rotatedEast * sinLon,
+      equatorial * sinLon + rotatedEast * cosLon,
+      forward * sinLat + rotatedNorth * cosLat
     ]);
   }));
   return { type: "Polygon", coordinates };

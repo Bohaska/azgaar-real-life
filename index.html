@@ -94,6 +94,10 @@
         </form>
         <div id="comparison-placed" hidden>
           <h2>On the map</h2>
+          <div class="comparison-rotation">
+            <label class="range-label" for="comparison-rotation"><span>Rotate selected country</span><output id="comparison-angle" for="comparison-rotation" aria-hidden="true">0°</output></label>
+            <input type="range" id="comparison-rotation" min="-180" max="180" step="1" value="0" aria-valuetext="0 degrees" disabled>
+          </div>
           <ul id="comparison-list"></ul>
         </div>
       </section>

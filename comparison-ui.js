@@ -10,6 +10,8 @@ const error = get("comparison-error");
 const areaInput = get("comparison-area");
 const add = get("comparison-add");
 const list = get("comparison-list");
+const rotation = get("comparison-rotation");
+const angleOutput = get("comparison-angle");
 const scale = get("comparison-scale");
 const location = get("comparison-location");
 const areaNumber = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 7 });
@@ -27,8 +29,17 @@ export function setupComparison() {
   let landArea;
   let loaded;
 
+  function showRotation(angle) {
+    rotation.valueAsNumber = angle;
+    angleOutput.value = `${angle}°`;
+    const direction = angle < 0 ? " counterclockwise" : angle > 0 ? " clockwise" : "";
+    rotation.setAttribute("aria-valuetext", `${Math.abs(angle)} degrees${direction}`);
+  }
+
   const view = new ComparisonMap(get("comparison-earth"), get("comparison-canvas"), shape => {
     for (const row of list.children) row.classList.toggle("selected", row === shape?.row);
+    rotation.disabled = !shape;
+    showRotation(shape?.rotation ?? 0);
   }, () => {
     const { km, pixels } = view.scaleBar();
     scale.textContent = `${areaNumber.format(km)} km`;
@@ -115,6 +126,11 @@ export function setupComparison() {
   }
 
   select.addEventListener("change", chooseCountry);
+  rotation.addEventListener("input", () => {
+    const angle = rotation.valueAsNumber;
+    view.rotateSelected(angle);
+    showRotation(angle);
+  });
   form.addEventListener("submit", event => {
     event.preventDefault();
     if (!country || add.disabled) return;
