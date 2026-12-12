@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <meta name="description" content="Project the nations and labels from an Azgaar map onto a real Earth globe.">
+  <title>Earth Atlas · Azgaar Map Viewer</title>
+  <link rel="icon" href="./assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./vendor/delaunator.min.js"></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="./" aria-label="Earth Atlas home">
+      <span class="brand-icon" aria-hidden="true"></span>
+      <span>Earth Atlas</span>
+    </a>
+    <a class="reference" href="https://azgaar.github.io/Fantasy-Map-Generator/" target="_blank" rel="noreferrer">Azgaar Map Generator <span aria-hidden="true">↗</span></a>
+  </header>
+  <main class="workspace">
+    <aside class="panel" aria-label="Map controls">
+      <section class="intro">
+        <h1>World overlay</h1>
+        <p>Project the nations and labels from an Azgaar map onto a real Earth globe.</p>
+        <input type="file" id="file" accept=".map,.gz,application/gzip" hidden>
+        <button class="dropzone" id="open" type="button">
+          <span class="upload-icon" aria-hidden="true">↑</span>
+          <span><strong>Open Azgaar map</strong><small>Drop a .map or .map.gz file here</small></span>
+        </button>
+        <div class="import-actions">
+          <button class="text-button" id="example" type="button">Try an example <span aria-hidden="true">↗</span></button>
+          <button class="text-button" id="clear" type="button" hidden>Clear map</button>
+        </div>
+        <p id="status" role="status" hidden></p>
+        <p id="error" role="alert" hidden></p>
+      </section>
+
+      <section class="panel-section" aria-labelledby="layers-title">
+        <h2 id="layers-title">Layers</h2>
+        <label class="switch-row"><span><i class="layer-icon land" aria-hidden="true"></i>Azgaar land</span><input type="checkbox" data-layer="land" role="switch" checked disabled></label>
+        <label class="switch-row"><span><i class="layer-icon water" aria-hidden="true">≈</i>Azgaar water</span><input type="checkbox" data-layer="water" role="switch" checked disabled></label>
+        <label class="switch-row"><span><i class="layer-icon territories" aria-hidden="true"></i>Nations</span><input type="checkbox" data-layer="nations" role="switch" checked disabled></label>
+        <label class="switch-row"><span><i class="layer-icon labels" aria-hidden="true">Aa</i>Map labels</span><input type="checkbox" data-layer="labels" role="switch" checked disabled></label>
+        <label class="switch-row"><span><i class="layer-icon settlements" aria-hidden="true"></i>Settlements</span><input type="checkbox" data-layer="settlements" role="switch" disabled></label>
+        <label class="switch-row"><span><i class="layer-icon graticule" aria-hidden="true"></i>Coordinate grid</span><input type="checkbox" data-layer="grid" role="switch" checked></label>
+        <label class="opacity-label" for="opacity"><span>Nation opacity</span><output id="opacity-value" for="opacity">73%</output></label>
+        <input type="range" id="opacity" min="0" max="100" value="73" disabled>
+      </section>
+
+      <section class="panel-section placement" id="placement" hidden>
+        <details>
+          <summary>Map placement</summary>
+          <p id="placement-note"></p>
+          <div class="placement-fields">
+            <label>Center latitude <input type="number" name="lat" min="-90" max="90" step="any"></label>
+            <label>Center longitude <input type="number" name="lon" min="-180" max="180" step="any"></label>
+            <label>Latitude span <input type="number" name="latSpan" min="0.1" max="180" step="any"></label>
+            <label>Longitude span <input type="number" name="lonSpan" min="0.1" max="360" step="any"></label>
+          </div>
+          <div class="placement-actions">
+            <button type="button" id="apply">Apply placement</button>
+            <button type="button" class="text-button" id="restore">Restore original</button>
+          </div>
+          <p id="placement-error" role="alert" hidden></p>
+        </details>
+      </section>
+
+      <section class="panel-section" id="legend" hidden aria-labelledby="legend-title">
+        <div class="section-heading"><h2 id="legend-title">Nations</h2><span id="nation-count"></span></div>
+        <ul id="nation-list"></ul>
+      </section>
+      <p class="privacy"><span aria-hidden="true">◇</span> Your map stays in this browser.</p>
+    </aside>
+    <section class="viewport" aria-label="Earth globe">
+      <div class="viewport-heading"><span class="signal" aria-hidden="true"></span><span id="view-name">Earth</span></div>
+      <div class="globe-dial" aria-hidden="true">
+        <span class="north">N</span><span class="east">E</span><span class="south">S</span><span class="west">W</span>
+      </div>
+      <canvas id="surface" aria-hidden="true"></canvas>
+      <canvas id="globe" tabindex="0" aria-label="Interactive Earth globe" aria-describedby="navigation-hint"></canvas>
+      <p class="globe-message" id="globe-message" role="alert" hidden></p>
+      <div class="view-controls" aria-label="Globe controls">
+        <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+        <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+        <button id="reset" type="button" aria-label="Reset view" title="Reset view"><span aria-hidden="true">⌾</span></button>
+      </div>
+      <div class="view-readout" aria-label="Globe center">
+        <span id="latitude">24.0° N</span><span id="longitude">17.0° W</span><span id="zoom-readout">1.00×</span>
+      </div>
+      <p class="navigation-hint" id="navigation-hint">Drag to rotate <span>·</span> Scroll or pinch to zoom</p>
+    </section>
+  </main>
+  <footer>
+    <span>Orthographic projection</span>
+    <a href="https://www.naturalearthdata.com/downloads/50m-raster-data/50m-natural-earth-1/" target="_blank" rel="noreferrer">Basemap by Natural Earth ↗</a>
+  </footer>
+</body>
+</html>
